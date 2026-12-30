@@ -1,32 +1,37 @@
 // Pachetele FORMORA.
-// Româna afișează prețuri în RON (piața locală), engleza în EUR (clienți internaționali).
+// RO = RON, EN = EUR, NO = NOK. Prețurile NOK sunt propuneri comerciale fixe, nu conversii valutare live.
 // Modifică prețurile doar aici: secțiunea de pe site se actualizează automat.
 
 import type { QuoteService } from "./form-translations";
+
+export type PricingCurrency = "RON" | "EUR" | "NOK";
+export function currencyFor(language: "ro" | "en" | "nb"): PricingCurrency {
+    return language === "ro" ? "RON" : language === "nb" ? "NOK" : "EUR";
+}
 
 export type PricingPackage = {
     id: "start" | "business" | "ecommerce";
     service: QuoteService;
     popular?: boolean;
-    price: { RON: number; EUR: number };
+    price: Record<PricingCurrency, number>;
 };
 
 export const packages: PricingPackage[] = [
-    { id: "start", service: "New Website", price: { RON: 1290, EUR: 350 } },
-    { id: "business", service: "New Website", popular: true, price: { RON: 2490, EUR: 750 } },
-    { id: "ecommerce", service: "New Website", price: { RON: 4490, EUR: 1290 } },
+    { id: "start", service: "New Website", price: { RON: 1290, EUR: 350, NOK: 4200 } },
+    { id: "business", service: "New Website", popular: true, price: { RON: 2490, EUR: 750, NOK: 9000 } },
+    { id: "ecommerce", service: "New Website", price: { RON: 4490, EUR: 1290, NOK: 15500 } },
 ];
 
 // Pachete pentru modernizarea unui site existent (apar în formular la „Modernizare site web”).
 export type RedesignPackage = {
     id: "refresh" | "complete" | "shopRedesign";
-    price: { RON: number; EUR: number };
+    price: Record<PricingCurrency, number>;
 };
 
 export const redesignPackages: RedesignPackage[] = [
-    { id: "refresh", price: { RON: 1490, EUR: 450 } },
-    { id: "complete", price: { RON: 2290, EUR: 690 } },
-    { id: "shopRedesign", price: { RON: 3990, EUR: 1150 } },
+    { id: "refresh", price: { RON: 1490, EUR: 450, NOK: 5400 } },
+    { id: "complete", price: { RON: 2290, EUR: 690, NOK: 8300 } },
+    { id: "shopRedesign", price: { RON: 3990, EUR: 1150, NOK: 13800 } },
 ];
 
 export const redesignCopy = {
@@ -40,20 +45,23 @@ export const redesignCopy = {
         complete: { name: "Complete redesign", hint: "New structure and copy, SEO, up to 8 pages" },
         shopRedesign: { name: "Online store redesign", hint: "New store with your products migrated" },
     },
+    nb: { refresh: { name: "Refresh", hint: "Nytt design, samme struktur, opptil 5 sider" }, complete: { name: "Full redesign", hint: "Ny struktur og tekst, SEO, opptil 8 sider" }, shopRedesign: { name: "Redesign av nettbutikk", hint: "Ny nettbutikk med produktene dine flyttet" } },
 } as const;
 
-export const carePlan = { RON: 149, EUR: 39 };
+export const carePlan = { RON: 149, EUR: 39, NOK: 470 };
 
 export const addOns = {
-    redesign: { RON: 1490, EUR: 450 },
-    extraPage: { RON: 290, EUR: 90 },
-    extraLanguage: { RON: 590, EUR: 190 },
+    redesign: { RON: 1490, EUR: 450, NOK: 5400 },
+    extraPage: { RON: 290, EUR: 90, NOK: 1080 },
+    extraLanguage: { RON: 590, EUR: 190, NOK: 2280 },
 };
 
-export function formatPrice(value: number, language: "ro" | "en") {
+export function formatPrice(value: number, language: "ro" | "en" | "nb") {
     return language === "ro"
         ? `${value.toLocaleString("ro-RO")} lei`
-        : `€${value.toLocaleString("en-US")}`;
+        : language === "nb"
+            ? `${value.toLocaleString("nb-NO")} NOK`
+            : `€${value.toLocaleString("en-US")}`;
 }
 
 export const pricingCopy = {
@@ -64,7 +72,7 @@ export const pricingCopy = {
         intro:
             "Preț fix, stabilit înainte de start. Lucrăm cu firme din România și din străinătate. Pentru clienții internaționali, prețurile sunt în euro.",
         from: "de la",
-        popular: "Cel mai ales",
+        popular: "Pachet recomandat",
         choose: "Alege pachetul",
         delivery: "Livrare",
         packages: {
@@ -94,7 +102,7 @@ export const pricingCopy = {
                     "Până la 6 pagini (Acasă, Servicii, Despre, Galerie, Contact…)",
                     "Ajutor la scrierea textelor",
                     "Formular de cerere ofertă sau programare",
-                    "SEO on-page complet și viteză optimizată (scor 90+)",
+                    "SEO on-page complet și viteză optimizată (în funcție de proiect)",
                     "Domeniu .ro sau .com inclus primul an",
                     "Pagini GDPR: politică de confidențialitate și cookie-uri",
                     "3 luni suport gratuit după lansare",
@@ -138,7 +146,7 @@ export const pricingCopy = {
         intro:
             "Fixed price agreed before we start. We work with businesses in Romania and abroad, fully remote, in English.",
         from: "from",
-        popular: "Most popular",
+        popular: "Recommended package",
         choose: "Choose package",
         delivery: "Delivery",
         packages: {
@@ -168,7 +176,7 @@ export const pricingCopy = {
                     "Up to 6 pages (Home, Services, About, Gallery, Contact…)",
                     "Help writing your website copy",
                     "Quote request or booking form",
-                    "Full on-page SEO and optimised speed (90+ score)",
+                    "Full on-page SEO and optimised speed (depending on the project)",
                     "Domain (.com or local) included for the first year",
                     "GDPR pages: privacy and cookie policy",
                     "3 months of free support after launch",
@@ -204,5 +212,15 @@ export const pricingCopy = {
         },
         note: "Need something else (web app, client portal, integrations)? Ask for a custom quote.",
         custom: "Request a custom quote",
+    },
+    nb: {
+      eyebrow:"NETTSIDEPAKKER",title:"Tydelige priser.",subtitle:"Avtalt på forhånd.",intro:"Fastpris avtales før oppstart. Prisene vises i norske kroner (NOK).",from:"fra",popular:"Anbefalt pakke",choose:"Velg pakke",delivery:"Levering",
+      packages:{
+        start:{name:"Start",tagline:"En tydelig landingsside",bestFor:"For frilansere, håndverkere og produktlanseringer",delivery:"2–3 dager",features:["Tilpasset landingsside","Responsivt design","Kontaktskjema og kontaktknapp","Grunnleggende SEO","Google Business Profile","Google Analytics","2 tilbakemeldingsrunder","1 måned støtte etter lansering"]},
+        business:{name:"Business",tagline:"Komplett bedriftsnettsted",bestFor:"For klinikker, verksteder, restauranter og byggfirmaer",delivery:"5–7 dager",features:["Alt i Start, pluss:","Opptil 6 sider","Hjelp med tekst","Tilbuds- eller bestillingsskjema","On-page SEO og hastighetsoptimalisering","Domene inkludert første år","Personvern- og informasjonskapselsider","3 måneders støtte etter lansering"]},
+        ecommerce:{name:"Nettbutikk",tagline:"Selg på nett",bestFor:"For butikker, produsenter og nye merkevarer",delivery:"1–2 uker",features:["Alt i Business, pluss:","Produktkatalog med kategorier og filtre","Handlekurv og kortbetaling (Stripe)","Administrasjon av produkter, lager og ordre","Automatiske ordrebekreftelser","Opptil 30 produkter lagt inn","Vilkår, retur og forbrukerinformasjon","Opplæring i administrasjon av butikken"]}
+      },
+      care:{title:"Vedlikeholdsavtale",price:"/ måned",text:"Hosting, SSL, sikkerhetskopi, oppdateringer, overvåking og opptil én time endringer per måned. Valgfritt."},
+      addOnsTitle:"Tillegg",addOns:{redesign:"Redesign av eksisterende nettside",extraPage:"Ekstra side",extraLanguage:"Ekstra språk"},note:"Trenger du en webapp, kundeportal eller integrasjoner? Be om et tilpasset tilbud.",custom:"Be om tilpasset tilbud"
     },
 } as const;

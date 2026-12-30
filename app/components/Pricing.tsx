@@ -6,6 +6,7 @@ import {
     addOns,
     carePlan,
     formatPrice,
+    currencyFor,
     packages,
     pricingCopy,
 } from "../../lib/pricing";
@@ -13,7 +14,7 @@ import {
 export default function Pricing() {
     const { language } = useLanguage();
     const copy = pricingCopy[language];
-    const currency = language === "ro" ? "RON" : "EUR";
+    const currency = currencyFor(language);
 
     function selectPackage(detail: PackageEventDetail) {
         window.dispatchEvent(new CustomEvent(PACKAGE_EVENT, { detail }));
@@ -67,7 +68,7 @@ export default function Pricing() {
                                     <span className="text-xs uppercase tracking-[0.2em] text-white/30">
                                         {copy.from}
                                     </span>
-                                    <p className="mt-1 text-5xl font-semibold tracking-[-0.04em]">
+                                    <p className="mt-1 break-words text-4xl font-semibold tracking-[-0.04em] sm:text-5xl">
                                         {formatPrice(pkg.price[currency], language)}
                                     </p>
                                     <p className="mt-3 text-xs text-white/35">

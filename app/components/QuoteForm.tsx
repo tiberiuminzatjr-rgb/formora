@@ -3,12 +3,16 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { useLanguage } from "./LanguageProvider";
 import { formTranslations, type QuoteService } from "../../lib/form-translations";
-import { formatPrice, packages, pricingCopy, redesignCopy, redesignPackages } from "../../lib/pricing";
+import { currencyFor, formatPrice, packages, pricingCopy, redesignCopy, redesignPackages } from "../../lib/pricing";
 
 // Aceste valori rămân în engleză în payload, pentru compatibilitate cu /api/quote.
 const services: QuoteService[] = [
   "New Website",
   "Website Redesign",
+  "Custom Software",
+  "E-commerce",
+  "Automation & Integrations",
+  "IT Subcontracting",
   "3D Scanning",
   "3D Printing",
   "Scan & Reproduce",
@@ -21,6 +25,9 @@ type FormState = {
   phone: string;
   websiteUrl: string;
   projectDetails: string;
+  market: string;
+  budget: string;
+  timeline: string;
 };
 
 const emptyForm: FormState = {
@@ -30,9 +37,12 @@ const emptyForm: FormState = {
   phone: "",
   websiteUrl: "",
   projectDetails: "",
+  market: "",
+  budget: "",
+  timeline: "",
 };
 
-const webServices: QuoteService[] = ["New Website", "Website Redesign"];
+const webServices: QuoteService[] = ["New Website", "Website Redesign", "Custom Software", "E-commerce", "Automation & Integrations", "IT Subcontracting"];
 const threeDServices: QuoteService[] = ["3D Scanning", "3D Printing", "Scan & Reproduce"];
 
 // Pricing cards dispatch this event to preselect a service and package in the form.
@@ -57,19 +67,25 @@ const packageApiValues: Record<PackageChoice, string> = {
 type QuoteFormProps = {
   /** "web" on the homepage, "3d" on /3d, "all" shows every service. */
   variant?: "web" | "3d" | "all";
+  initialService?: QuoteService | "";
 };
 
-export default function QuoteForm({ variant = "all" }: QuoteFormProps) {
+export default function QuoteForm({ variant = "all", initialService = "" }: QuoteFormProps) {
   const { language } = useLanguage();
   const tr = formTranslations[language];
+  const extra = {
+    ro:{market:"Piață / țară (opțional)",budget:"Buget estimat (opțional)",timeline:"Termen dorit (opțional)",budgetHint:"Ex. 3.000 EUR / 15.000 lei",timeHint:"Ex. 4 săptămâni",marketHint:"Ex. România / Norvegia",unsure:"Nu știu încă, recomandă-mi",package:"Ce pachet te interesează? (opțional)",web:"Dezvoltare software & web",region:"România și Norvegia",privacy:"Datele sunt folosite pentru a răspunde solicitării tale. Nu include parole sau informații sensibile.",maxFiles:"Maximum 5 fișiere, 3 MB în total."},
+    en:{market:"Market / country (optional)",budget:"Estimated budget (optional)",timeline:"Target timeline (optional)",budgetHint:"e.g. EUR 3,000",timeHint:"e.g. 4 weeks",marketHint:"e.g. Romania / Norway",unsure:"Not sure yet, recommend one",package:"Which package are you interested in? (optional)",web:"Software & web development",region:"Romania and Norway",privacy:"We use your details to respond to your request. Do not include passwords or sensitive information.",maxFiles:"Maximum 5 files, 3 MB combined."},
+    nb:{market:"Marked / land (valgfritt)",budget:"Anslått budsjett (valgfritt)",timeline:"Ønsket tidsramme (valgfritt)",budgetHint:"F.eks. 30 000 NOK",timeHint:"F.eks. 4 uker",marketHint:"F.eks. Norge / Romania",unsure:"Usikker, anbefal et alternativ",package:"Hvilken pakke er du interessert i? (valgfritt)",web:"Programvare- og webutvikling",region:"Romania og Norge",privacy:"Vi bruker opplysningene for å svare på forespørselen. Ikke oppgi passord eller sensitiv informasjon.",maxFiles:"Maks 5 filer, totalt 3 MB."},
+  }[language];
   const visibleServices =
       variant === "web" ? webServices : variant === "3d" ? threeDServices : services;
-  const [selectedService, setSelectedService] = useState<QuoteService | "">("");
+  const [selectedService, setSelectedService] = useState<QuoteService | "">(initialService);
   const [formData, setFormData] = useState<FormState>({ ...emptyForm });
   const [selectedPackage, setSelectedPackage] = useState<PackageChoice | "">("");
   const showPackages = selectedService === "New Website" || selectedService === "Website Redesign";
   const pricing = pricingCopy[language];
-  const currency = language === "ro" ? "RON" : "EUR";
+  const currency = currencyFor(language);
   const isRedesign = selectedService === "Website Redesign";
   const redesign = redesignCopy[language];
   const packageOptions: { id: PackageChoice; label: string; price?: string; hint?: string }[] = [
@@ -86,7 +102,7 @@ export default function QuoteForm({ variant = "all" }: QuoteFormProps) {
           price: formatPrice(pkg.price[currency], language),
           hint: pricing.packages[pkg.id].tagline,
         }))),
-    { id: "unsure", label: language === "ro" ? "Nu știu încă, recomandă-mi" : "Not sure yet, recommend one" },
+    { id: "unsure", label: extra.unsure },
   ];
   const activeHint = packageOptions.find((option) => option.id === selectedPackage)?.hint;
 
@@ -129,6 +145,7 @@ export default function QuoteForm({ variant = "all" }: QuoteFormProps) {
       return;
     }
 
+    if (files.length > 5 || files.reduce((total,file)=>total+file.size,0)>3*1024*1024) { setErrorMessage(extra.maxFiles); return; }
     setIsSubmitting(true);
     try {
       const payload = new FormData();
@@ -139,9 +156,12 @@ export default function QuoteForm({ variant = "all" }: QuoteFormProps) {
       payload.append("phone", formData.phone);
       payload.append(
           "website_url",
-          selectedService === "Website Redesign" ? formData.websiteUrl : ""
+          !threeDServices.includes(selectedService) ? formData.websiteUrl : ""
       );
       payload.append("project_details", formData.projectDetails);
+      payload.append("market", formData.market);
+      payload.append("budget", formData.budget);
+      payload.append("timeline", formData.timeline);
       payload.append("language", language);
       payload.append("package", showPackages && selectedPackage ? packageApiValues[selectedPackage] : "");
       files.forEach((file) => payload.append("files", file));
@@ -151,13 +171,13 @@ export default function QuoteForm({ variant = "all" }: QuoteFormProps) {
         body: payload,
       });
       const data = await response.json();
-      if (!response.ok) {
+      if (!response.ok || data.success !== true) {
         // Erorile necunoscute venite din backend nu sunt neapărat traduse.
         throw new Error(data.error || tr.error);
       }
 
       setSuccessMessage(tr.success);
-      setSelectedService("");
+      setSelectedService(initialService);
       setSelectedPackage("");
       setFiles([]);
       setFormData({ ...emptyForm });
@@ -169,11 +189,11 @@ export default function QuoteForm({ variant = "all" }: QuoteFormProps) {
   }
 
   const inputClass =
-      "w-full rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-4 text-sm text-white outline-none transition placeholder:text-white/20 focus:border-blue-500/60";
-  const labelClass = "mb-2 block text-xs uppercase tracking-[0.2em] text-white/30";
+      "w-full rounded-2xl border border-white/10 bg-white/[0.045] px-5 py-4 text-sm text-white outline-none transition placeholder:text-white/40 focus:border-blue-500/60";
+  const labelClass = "mb-2 block text-xs uppercase tracking-[0.2em] text-white/60";
 
   return (
-      <section id="contact" className="relative overflow-hidden border-t border-white/10 bg-[#0B0B0D] px-6 py-32">
+      <section id="contact" className="relative overflow-hidden border-t border-white/10 bg-[#0B0B0D] px-5 py-20 sm:px-6 lg:py-28">
         <div className="absolute left-1/2 top-1/2 h-[700px] w-[700px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-600/[0.07] blur-[160px]" />
         <div className="relative mx-auto max-w-7xl">
           <div className="grid gap-16 lg:grid-cols-[0.8fr_1.2fr]">
@@ -190,9 +210,9 @@ export default function QuoteForm({ variant = "all" }: QuoteFormProps) {
                 <p className="mt-3 text-sm leading-6 text-white/45">
                   {variant !== "3d" && (
                       <>
-                        {language === "ro" ? "Dezvoltare web" : "Web Development"}
+                        {extra.web}
                         <br />
-                        {language === "ro" ? "România și internațional" : "Romania & international"}
+                        {extra.region}
                       </>
                   )}
                   {variant === "3d" && (
@@ -216,6 +236,7 @@ export default function QuoteForm({ variant = "all" }: QuoteFormProps) {
                         onClick={() => {
                           if (service !== selectedService) setSelectedPackage("");
                           setSelectedService(service);
+                          if (!threeDServices.includes(service)) setFiles([]);
                           setErrorMessage("");
                         }}
                         aria-pressed={selectedService === service}
@@ -233,7 +254,7 @@ export default function QuoteForm({ variant = "all" }: QuoteFormProps) {
               {showPackages && (
                   <fieldset className="mt-8">
                     <legend className="mb-4 text-xs uppercase tracking-[0.3em] text-white/30">
-                      {language === "ro" ? "Ce pachet te interesează? (opțional)" : "Which package are you interested in? (optional)"}
+                      {extra.package}
                     </legend>
                     <div className="flex flex-wrap gap-3">
                       {packageOptions.map((option) => {
@@ -270,30 +291,30 @@ export default function QuoteForm({ variant = "all" }: QuoteFormProps) {
               <div className="mt-10 grid gap-5 md:grid-cols-2">
                 <div>
                   <label htmlFor="quote-name" className={labelClass}>{tr.name}</label>
-                  <input id="quote-name" type="text" name="name" value={formData.name} onChange={handleChange}
+                  <input id="quote-name" type="text" name="name" maxLength={160} required value={formData.name} onChange={handleChange}
                          placeholder={tr.namePlaceholder} autoComplete="name" className={inputClass} />
                 </div>
                 <div>
                   <label htmlFor="quote-company" className={labelClass}>{tr.company}</label>
-                  <input id="quote-company" type="text" name="company" value={formData.company} onChange={handleChange}
+                  <input id="quote-company" type="text" name="company" maxLength={160} value={formData.company} onChange={handleChange}
                          placeholder={tr.companyPlaceholder} autoComplete="organization" className={inputClass} />
                 </div>
                 <div>
                   <label htmlFor="quote-email" className={labelClass}>{tr.email}</label>
-                  <input id="quote-email" type="email" name="email" value={formData.email} onChange={handleChange}
+                  <input id="quote-email" type="email" name="email" maxLength={254} required value={formData.email} onChange={handleChange}
                          placeholder="you@company.com" autoComplete="email" className={inputClass} />
                 </div>
                 <div>
                   <label htmlFor="quote-phone" className={labelClass}>{tr.phone}</label>
-                  <input id="quote-phone" type="tel" name="phone" value={formData.phone} onChange={handleChange}
-                         placeholder="+40..." autoComplete="tel" className={inputClass} />
+                  <input id="quote-phone" type="tel" name="phone" maxLength={60} value={formData.phone} onChange={handleChange}
+                         placeholder={language==="nb"?"+47...":"+40..."} autoComplete="tel" className={inputClass} />
                 </div>
               </div>
 
-              {selectedService === "Website Redesign" && (
+              {selectedService && !threeDServices.includes(selectedService) && (
                   <div className="mt-5">
                     <label htmlFor="quote-website" className={labelClass}>{tr.website}</label>
-                    <input id="quote-website" type="text" name="websiteUrl" value={formData.websiteUrl}
+                    <input id="quote-website" type="text" name="websiteUrl" maxLength={500} value={formData.websiteUrl}
                            onChange={handleChange} placeholder={tr.websitePlaceholder} className={inputClass} />
                   </div>
               )}
@@ -306,8 +327,8 @@ export default function QuoteForm({ variant = "all" }: QuoteFormProps) {
                     <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 bg-white/[0.02] px-6 py-10 text-center transition hover:border-blue-500/50 hover:bg-blue-500/[0.04]">
                       <span className="text-2xl text-blue-400">+</span>
                       <span className="mt-3 text-sm text-white/55">{tr.upload}</span>
-                      <span className="mt-2 text-xs text-white/25">{tr.formats}</span>
-                      <input type="file" multiple className="hidden" accept=".stl,.step,.stp,.obj,image/*"
+                      <span className="mt-2 text-xs text-white/25">{tr.formats} · {extra.maxFiles}</span>
+                      <input type="file" multiple className="hidden" accept=".stl,.step,.stp,.obj,.jpg,.jpeg,.png,.webp,.heic"
                              onChange={(event) => setFiles(Array.from(event.target.files || []))} />
                     </label>
                     {files.length > 0 && (
@@ -320,11 +341,14 @@ export default function QuoteForm({ variant = "all" }: QuoteFormProps) {
                   </div>
               )}
 
+              <div className="mt-5 grid gap-5 md:grid-cols-2">
+                {(["market","budget","timeline"] as const).map((field)=><div key={field}><label htmlFor={`quote-${field}`} className={labelClass}>{extra[field]}</label><input id={`quote-${field}`} type="text" name={field} maxLength={160} value={formData[field]} onChange={handleChange} placeholder={field==="market"?extra.marketHint:field==="budget"?extra.budgetHint:extra.timeHint} className={inputClass}/></div>)}
+              </div>
               <div className="mt-5">
                 <label htmlFor="quote-details" className={labelClass}>{tr.details}</label>
-                <textarea id="quote-details" rows={6} name="projectDetails" value={formData.projectDetails}
+                <textarea id="quote-details" rows={6} maxLength={9000} name="projectDetails" value={formData.projectDetails}
                           onChange={handleChange} placeholder={tr.detailsPlaceholder}
-                          className="w-full resize-none rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-4 text-sm text-white outline-none transition placeholder:text-white/20 focus:border-blue-500/60" />
+                          className="w-full resize-none rounded-2xl border border-white/10 bg-white/[0.045] px-5 py-4 text-sm text-white outline-none transition placeholder:text-white/40 focus:border-blue-500/60" />
               </div>
 
               {errorMessage && (
@@ -342,7 +366,7 @@ export default function QuoteForm({ variant = "all" }: QuoteFormProps) {
                       className="mt-6 w-full rounded-2xl bg-blue-500 px-6 py-4 text-sm font-semibold text-white transition hover:bg-blue-400 disabled:cursor-not-allowed disabled:opacity-50">
                 {isSubmitting ? tr.sending : tr.send}
               </button>
-              <p className="mt-4 text-center text-xs text-white/20">{tr.note}</p>
+              <p className="mt-4 text-center text-xs text-white/55">{tr.note}</p><p className="mt-2 text-center text-xs leading-5 text-white/50">{extra.privacy}</p>
             </form>
           </div>
         </div>

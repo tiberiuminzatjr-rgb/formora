@@ -7,6 +7,7 @@ export const formTranslations = {
     question: "Cu ce te putem ajuta?",
     services: {
       "New Website": "Site web nou",
+      "Custom Software": "Aplicație software", "E-commerce": "Magazin online / e-commerce", "Automation & Integrations": "Automatizări și integrări", "IT Subcontracting": "Subcontractare IT",
       "Website Redesign": "Modernizare site web",
       "3D Scanning": "Scanare 3D",
       "3D Printing": "Printare 3D",
@@ -42,6 +43,7 @@ export const formTranslations = {
     question: "What can we help you with?",
     services: {
       "New Website": "New Website",
+      "Custom Software": "Custom software", "E-commerce": "E-commerce", "Automation & Integrations": "Automation & integrations", "IT Subcontracting": "IT subcontracting",
       "Website Redesign": "Website Redesign",
       "3D Scanning": "3D Scanning",
       "3D Printing": "3D Printing",
@@ -68,6 +70,11 @@ export const formTranslations = {
     enterEmail: "Please enter your email.",
     success: "Project request sent successfully. We'll get back to you soon.",
     error: "Something went wrong. Please try again.",
+  },
+  nb: {
+    eyebrow:"START ET PROSJEKT", title:"Har du en idé?",subtitle:"La oss bygge den.",intro:"Fortell oss hva du trenger, så kontakter vi deg om neste steg.",question:"Hva kan vi hjelpe deg med?",
+    services:{"New Website":"Ny nettside","Website Redesign":"Redesign av nettside","Custom Software":"Skreddersydd programvare","E-commerce":"Nettbutikk","Automation & Integrations":"Automatisering og integrasjoner","IT Subcontracting":"IT-underleverandør","3D Scanning":"3D-skanning","3D Printing":"3D-printing","Scan & Reproduce":"Skann og reproduser"},
+    name:"Navn",namePlaceholder:"Ditt navn",company:"Bedrift",companyPlaceholder:"Bedriftens navn",email:"E-post",phone:"Telefon",website:"Eksisterende nettside",websitePlaceholder:"https://din-nettside.no",files:"Filer / bilder",upload:"Last opp filer",formats:"STL, STEP, STP, OBJ eller bilder",details:"Prosjektdetaljer",detailsPlaceholder:"Fortell oss om prosjektet...",send:"Send forespørsel",sending:"Sender forespørsel...",note:"Uforpliktende. Vi vurderer forespørselen og tar kontakt.",selectService:"Velg en tjeneste.",enterName:"Skriv inn navnet ditt.",enterEmail:"Skriv inn e-postadressen din.",success:"Forespørselen er sendt. Vi tar kontakt.",error:"Noe gikk galt. Prøv igjen."
   },
 } as const;
 

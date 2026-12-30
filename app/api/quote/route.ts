@@ -7,6 +7,10 @@ export const runtime = "nodejs";
 const allowedServices = new Set([
     "New Website",
     "Website Redesign",
+    "Custom Software",
+    "E-commerce",
+    "Automation & Integrations",
+    "IT Subcontracting",
     "3D Scanning",
     "3D Printing",
     "Scan & Reproduce",
@@ -43,6 +47,8 @@ export async function POST(request: Request) {
             return jsonError("Invalid origin.", 403);
         }
 
+        const contentLength = Number(request.headers.get("content-length") || "0");
+        if (contentLength > 4 * 1024 * 1024) return jsonError("Request too large.",413);
         const contentType = request.headers.get("content-type") ?? "";
         if (!contentType.includes("multipart/form-data")) {
             return jsonError("Expected form data.", 415);
@@ -56,11 +62,14 @@ export async function POST(request: Request) {
         const phone = textField(form, "phone", 60);
         const websiteUrl = textField(form, "website_url", 500);
         const projectDetails = textField(form, "project_details", 10000);
-        const language = form.get("language") === "en" ? "en" : "ro";
+        const language = form.get("language") === "nb" ? "nb" : form.get("language") === "en" ? "en" : "ro";
+        const market = textField(form, "market", 160);
+        const budget = textField(form, "budget", 160);
+        const timeline = textField(form, "timeline", 160);
         const rawPackage = textField(form, "package", 40);
         const selectedPackage = rawPackage && allowedPackages.has(rawPackage) ? rawPackage : "";
 
-        if ([service, name, company, email, phone, websiteUrl, projectDetails].some((x) => x === null)) {
+        if ([service, name, company, email, phone, websiteUrl, projectDetails, market, budget, timeline].some((x) => x === null)) {
             return jsonError("One or more fields are too long or invalid.", 400);
         }
         if (!service || !allowedServices.has(service)) {
@@ -81,6 +90,13 @@ export async function POST(request: Request) {
             }
         }
 
+        // Preserve the existing schema, and expose optional fields in admin and email.
+        const improvedDetails = [market ? `Market: ${market}` : "", budget ? `Budget: ${budget}` : "", timeline ? `Timeline: ${timeline}` : "", projectDetails ?? ""].filter(Boolean).join("\n\n");
+        if (improvedDetails.length > 10000) return jsonError("Project details too long.",400);
+        if (websiteUrl) {
+            try { const candidate = new URL(websiteUrl.includes("://") ? websiteUrl : `https://${websiteUrl}`); if (!["http:","https:"].includes(candidate.protocol)) return jsonError("Invalid website URL.",400); }
+            catch { return jsonError("Invalid website URL.",400); }
+        }
         const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
         const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
         if (!url || !key) {
@@ -102,7 +118,7 @@ export async function POST(request: Request) {
                 website_url: websiteUrl || null,
                 // No DB column for the package: keep it at the top of the details, visible in admin.
                 project_details:
-                    [selectedPackage ? `Pachet: ${selectedPackage}` : "", projectDetails ?? ""]
+                    [selectedPackage ? `Pachet: ${selectedPackage}` : "", improvedDetails]
                         .filter(Boolean)
                         .join("\n\n") || null,
                 status: "new",
@@ -146,7 +162,7 @@ export async function POST(request: Request) {
         }
 
         // Notify you + confirm to the client. Errors are logged, never shown to the visitor.
-        await sendQuoteEmails({
+        try { await sendQuoteEmails({
             requestId: project.id,
             service,
             name,
@@ -154,11 +170,11 @@ export async function POST(request: Request) {
             email,
             phone: phone ?? "",
             websiteUrl: websiteUrl ?? "",
-            projectDetails: projectDetails ?? "",
+            projectDetails: improvedDetails,
             package: selectedPackage,
             fileNames: files.map((file) => file.name),
             language,
-        });
+        }); } catch (emailError) { console.error("Quote email notification failed:",emailError); }
 
         return NextResponse.json({ success: true, requestId: project.id }, { status: 201 });
     } catch (error) {

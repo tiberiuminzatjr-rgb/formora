@@ -1,44 +1,53 @@
-
 "use client";
-
 import { useLanguage } from "./LanguageProvider";
-
-export default function LanguageSwitcher() {
-    const { language, setLanguage } = useLanguage();
-
-    return (
-        <div
-            className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 p-1"
-            role="group"
-            aria-label="Website language"
+import type { Language } from "@/lib/translations";
+export default function LanguageSwitcher({
+  legacy = false,
+}: {
+  legacy?: boolean;
+}) {
+  const { language, setLanguage } = useLanguage();
+  const options: [Language, string][] = [
+    ["ro", "RO"],
+    ["en", "EN"],
+    ...(legacy ? [] : ([["nb", "NO"]] as [Language, string][])),
+  ];
+  return (
+    <div
+      className="inline-flex items-center gap-0.5 rounded-full border border-white/15 bg-white/5 p-1"
+      role="group"
+      aria-label="Website language"
+    >
+      {options.map(([value, label]) => (
+        <button
+          type="button"
+          key={value}
+          lang={value}
+          aria-pressed={
+            language === value ||
+            (legacy && language === "nb" && value === "en")
+          }
+          onClick={() => {
+            if (legacy) {
+              setLanguage(value);
+              return;
+            }
+            const destination = "/?lang=" + value;
+            window.scrollTo({ top: 0, behavior: "instant" });
+            if (
+              window.location.pathname +
+                window.location.search +
+                window.location.hash ===
+              destination
+            )
+              return;
+            window.location.assign(destination);
+          }}
+          className={`rounded-full px-2.5 py-2 text-xs font-semibold transition ${language === value || (legacy && language === "nb" && value === "en") ? "bg-white text-black" : "text-white/65 hover:text-white"}`}
         >
-            <button
-                type="button"
-                lang="ro"
-                onClick={() => setLanguage("ro")}
-                aria-pressed={language === "ro"}
-                className={`rounded-full px-3 py-2 text-xs font-semibold transition-all duration-300 ${
-                    language === "ro"
-                        ? "bg-white text-black"
-                        : "text-white/50 hover:text-white"
-                }`}
-            >
-                RO
-            </button>
-
-            <button
-                type="button"
-                lang="en"
-                onClick={() => setLanguage("en")}
-                aria-pressed={language === "en"}
-                className={`rounded-full px-3 py-2 text-xs font-semibold transition-all duration-300 ${
-                    language === "en"
-                        ? "bg-white text-black"
-                        : "text-white/50 hover:text-white"
-                }`}
-            >
-                EN
-            </button>
-        </div>
-    );
+          {label}
+        </button>
+      ))}
+    </div>
+  );
 }

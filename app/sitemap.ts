@@ -11,6 +11,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
             priority: 1,
         },
         {
+            url: `${baseUrl}/subcontracting`,
+            changeFrequency: "monthly",
+            priority: 0.9,
+        },
+        {
             url: `${baseUrl}/3d`,
             lastModified: new Date(),
             changeFrequency: "monthly",

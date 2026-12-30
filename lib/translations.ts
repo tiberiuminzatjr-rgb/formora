@@ -1,5 +1,5 @@
 
-export type Language = "ro" | "en";
+export type Language = "ro" | "en" | "nb";
 
 export const translations = {
     ro: {

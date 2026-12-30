@@ -1,6 +1,6 @@
 import "server-only";
 
-import { FORMORA_ADMIN_EMAIL, FORMORA_EMAIL_FROM, resend } from "./email";
+
 
 export type QuoteEmailData = {
     requestId: string;
@@ -13,7 +13,7 @@ export type QuoteEmailData = {
     projectDetails: string;
     package: string;
     fileNames: string[];
-    language: "ro" | "en";
+    language: "ro" | "en" | "nb";
 };
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.formora.ro";
@@ -29,6 +29,10 @@ const packageNamesRo: Record<string, string> = {
 };
 
 const serviceNamesRo: Record<string, string> = {
+    "Custom Software": "Aplicație software",
+    "E-commerce": "Magazin online",
+    "Automation & Integrations": "Automatizări și integrări",
+    "IT Subcontracting": "Subcontractare IT",
     "New Website": "Site web nou",
     "Website Redesign": "Modernizare site web",
     "3D Scanning": "Scanare 3D",
@@ -90,7 +94,7 @@ function adminEmail(data: QuoteEmailData) {
   ${row("Email", `<a href="mailto:${escapeHtml(data.email)}" style="color:#3882F6;">${escapeHtml(data.email)}</a>`)}
   ${row("Telefon", phoneLink)}
   ${row("Site actual", websiteLink)}
-  ${row("Limba", data.language === "ro" ? "Română" : "Engleză")}
+  ${row("Limba", data.language === "nb" ? "Norvegiană" : data.language === "ro" ? "Română" : "Engleză")}
   ${row("Fișiere", escapeHtml(data.fileNames.join(", ")))}
 </table>
 ${data.projectDetails ? `
@@ -112,6 +116,10 @@ function clientEmail(data: QuoteEmailData) {
     const ro = data.language === "ro";
     const service = ro ? serviceNamesRo[data.service] ?? data.service : data.service;
 
+    if (data.language === "nb") return {
+      subject:"Vi har mottatt forespørselen din — FORMORA",
+      html:layout("FORESPØRSEL MOTTATT","Takk for henvendelsen!",`<p style="color:#d6d6db">Hei ${escapeHtml(data.name)},</p><p style="color:#d6d6db">Vi har mottatt forespørselen din og tar kontakt om neste steg. Du kan svare på denne e-posten hvis du vil legge til opplysninger.</p><p style="color:#d6d6db">Med vennlig hilsen,<br>FORMORA</p>`)
+    };
     const body = ro
         ? `
 <p style="font-size:15px;line-height:1.7;color:#d6d6db;">Salut ${escapeHtml(data.name)},</p>
@@ -142,6 +150,7 @@ export async function sendQuoteEmails(data: QuoteEmailData) {
         return;
     }
 
+    const { FORMORA_ADMIN_EMAIL, FORMORA_EMAIL_FROM, resend } = await import("./email");
     const jobs: Promise<unknown>[] = [];
 
     if (FORMORA_ADMIN_EMAIL) {

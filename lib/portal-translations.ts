@@ -59,7 +59,7 @@ export const portalTranslations: Record<string, string> = {
   "Please try again.": "Te rugăm să încerci din nou.",
   "Are you sure?": "Ești sigur?", "Action completed successfully.": "Acțiune finalizată cu succes.",
   // Services
-  "Web Development": "Dezvoltare web", "New Website": "Site web nou",
+  "Web Development": "Dezvoltare web", "New Website": "Site web nou", "Custom Software":"Aplicație software","E-commerce":"Magazin online","Automation & Integrations":"Automatizări și integrări","IT Subcontracting":"Subcontractare IT",
   "Website Redesign": "Modernizare site web", "3D Scanning": "Scanare 3D",
   "3D Printing": "Printare 3D", "Scan & Reproduce": "Scanare și reproducere",
 };

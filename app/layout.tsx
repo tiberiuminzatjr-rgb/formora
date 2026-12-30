@@ -1,28 +1,30 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { LanguageProvider } from "./components/LanguageProvider";
 
-const geistSans = Geist({
+const geistSans = localFont({
+  src: "./fonts/Geist-Variable.woff2",
   variable: "--font-geist-sans",
-  subsets: ["latin"],
+  weight: "100 900", display: "swap",
 });
 
-const geistMono = Geist_Mono({
+const geistMono = localFont({
+  src: "./fonts/GeistMono-Variable.woff2",
   variable: "--font-geist-mono",
-  subsets: ["latin"],
+  weight: "100 900", display: "swap",
 });
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.formora.ro"),
 
   title: {
-    default: "FORMORA — Creare site-uri web în Cluj-Napoca și remote",
+    default: "FORMORA — Dezvoltare software, web și subcontractare IT",
     template: "%s | FORMORA",
   },
 
   description:
-      "Creare site-uri de prezentare, redesign și magazine online pentru firme din România și din străinătate. Preț fix, de la 1.490 lei. FORMORA, Cluj-Napoca.",
+      "Aplicații software, portaluri, dezvoltare web, e-commerce și subcontractare IT pentru firme și agenții din România și Norvegia. FORMORA, Cluj-Napoca.",
 
   keywords: [
     "FORMORA",
@@ -53,19 +55,19 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "ro_RO",
-    alternateLocale: ["en_US"],
+    alternateLocale: ["en_US", "nb_NO"],
     url: "https://www.formora.ro",
     siteName: "FORMORA",
     title: "FORMORA — Digital ideas. Made real.",
     description:
-        "Site-uri moderne, redesign și magazine online pentru firme din România și internaționale.",
+        "Dezvoltare software, web și subcontractare IT pentru România și Norvegia.",
   },
 
   twitter: {
     card: "summary_large_image",
     title: "FORMORA — Digital ideas. Made real.",
     description:
-        "Site-uri de prezentare · Redesign · Magazine online",
+        "Software · Web · E-commerce · Subcontractare IT",
   },
 
   robots: {

@@ -52,7 +52,7 @@ export default function PortalAutoTranslate() {
         source = current;
         originalText.set(node, source);
       }
-      const desired = translate(source, language);
+      const desired = translate(source, language === "nb" ? "en" : language);
       if (current !== desired) node.nodeValue = desired;
     }
 
@@ -75,7 +75,7 @@ export default function PortalAutoTranslate() {
           source = current;
           previous.set(key, source);
         }
-        const desired = translate(source, language);
+        const desired = translate(source, language === "nb" ? "en" : language);
         if (current !== desired) element.setAttribute(key, desired);
       }
     }

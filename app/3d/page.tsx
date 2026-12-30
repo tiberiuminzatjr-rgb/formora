@@ -57,18 +57,27 @@ const copy = {
       ["3", "We scan, model and print — you receive the part."],
     ],
   },
+  nb: {
+     back:"Nettsider",eyebrow:"3D-SKANNING · 3D-PRINTING · CLUJ-NAPOCA",title:"Fra fysisk objekt",highlight:"til en ny del.",intro:"Vi skanner, modellerer og printer deler, prototyper og spesialtilpassede objekter. Send et bilde eller en fil for et tilbud.",cta:"Be om 3D-tilbud",usesEyebrow:"HVA VI GJØR",usesTitle:"Hvem vi jobber for",
+     uses:[["Reservedeler","Vi gjenskaper ødelagte eller utgåtte deler: klips, deksler, braketter og tannhjul."],["Prototyper","Test form og passform før serieproduksjon."],["Tannlege og medisin","Modeller og guider for klinikker og laboratorier fra STL-filer."],["Arkitektur","Skalamodeller og presentasjonsmodeller."],["Spesialtilpassede objekter","Gaver, holdere, organisatorer og deler etter mål."],["Omvendt utvikling","Vi skanner en eksisterende del og leverer en redigerbar CAD-modell."]],
+     howEyebrow:"SLIK FUNGERER DET",how:[["1","Send objektet, et bilde eller en fil (STL, STEP, OBJ)."],["2","Få et tilbud med pris og leveringstid."],["3","Vi skanner, modellerer og printer — du mottar delen."]]
+  },
 } as const;
+
+const nb: Partial<Record<keyof typeof pageTranslations.en,string>> = {
+ "3D Printing":"3D-printing","3D Scanning":"3D-skanning","3D workflow":"3D-arbeidsflyt","A complete workflow for recreating, improving and manufacturing real-world components with precision.":"En komplett arbeidsflyt for å gjenskape, forbedre og produsere fysiske deler med presisjon.","All rights reserved.":"Alle rettigheter forbeholdt.","Capture geometry":"Registrer geometri","Capture":"Registrering","Digital → Physical":"Digitalt → fysisk","Digital":"Digitalt","Explore 3D Printing":"Utforsk 3D-printing","Explore 3D Scanning":"Utforsk 3D-skanning","From physical object":"Fra fysisk objekt","From prototypes to replacement parts, we turn digital models into functional components produced on demand.":"Fra prototyper til reservedeler: Vi gjør digitale modeller til funksjonelle deler på bestilling.","Geometry is corrected, improved and prepared for its final application.":"Geometrien korrigeres, forbedres og klargjøres for sluttbruk.","Layer by layer":"Lag for lag","Manufacture":"Produksjon","Model":"Modell","Optimize":"Optimaliser","Physical":"Fysisk","Print":"Print","Real-world objects become accurate digital geometry, ready for reproduction, modification and further development.":"Fysiske objekter blir nøyaktig digital geometri, klar for reproduksjon, endring og videreutvikling.","Rebuild":"Gjenskap","Refine":"Forbedre","Reverse engineering":"Omvendt utvikling","STEP":"TRINN","Scan":"Skann","The finished model becomes a functional physical component.":"Den ferdige modellen blir en funksjonell fysisk del.","The scanned data is transformed into a clean and usable digital model.":"De skannede dataene omformes til en ren og brukbar digital modell.","We capture the geometry of the physical object in high detail.":"Vi registrerer geometrien til det fysiske objektet i detalj.","to finished part.":"til ferdig del."
+};
 
 export default function ThreeDPage() {
   const { language } = useLanguage();
-  const tx = (key: keyof typeof pageTranslations.en) => pageTranslations[language][key];
+  const tx = (key: keyof typeof pageTranslations.en) => language === "nb" ? nb[key] ?? pageTranslations.en[key] : pageTranslations[language][key];
   const c = copy[language];
 
   return (
       <main className="min-h-screen bg-[#0B0B0D] text-white">
         <header className="fixed left-0 top-0 z-50 w-full border-b border-white/10 bg-black/30 backdrop-blur-xl">
-          <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
-            <Link href="/" className="text-2xl font-semibold tracking-[0.2em]">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-4 sm:px-6">
+            <Link href="/" className="text-lg font-semibold tracking-[0.2em] sm:text-2xl">
               FORMORA
             </Link>
 
@@ -82,7 +91,7 @@ export default function ThreeDPage() {
               <LanguageSwitcher />
               <a
                   href="#contact"
-                  className="rounded-full bg-white px-5 py-3 text-sm font-medium text-black transition hover:bg-white/90"
+                  className="hidden rounded-full bg-white px-5 py-3 text-sm font-medium text-black transition hover:bg-white/90 sm:inline-flex"
               >
                 {c.cta}
               </a>
