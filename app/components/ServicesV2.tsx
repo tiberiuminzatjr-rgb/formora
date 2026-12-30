@@ -1,4 +1,5 @@
 "use client";
+import { localizedHref } from "@/lib/localized-routing";
 import Link from "next/link";
 import { useLanguage } from "./LanguageProvider";
 import { commercial } from "@/lib/commercial";
@@ -60,7 +61,7 @@ export default function ServicesV2() {
                 ))}
               </ul>
               <Link
-                href={i === 3 ? "/subcontracting" : "#contact"}
+                href={localizedHref(i === 3 ? "/subcontracting" : "#contact", language)}
                 className="mt-auto inline-flex w-fit items-center gap-2 text-sm font-medium text-blue-300 hover:text-white"
               >
                 {i === 3 ? c.partnerLink : c.cta}{" "}
@@ -78,7 +79,7 @@ export default function ServicesV2() {
             </p>
           </div>
           <Link
-            href="/3d"
+            href={localizedHref("/3d", language)}
             className="w-fit rounded-full border border-white/20 px-5 py-3 text-sm text-white/85 hover:border-blue-400"
           >
             {m.threeDCta} →

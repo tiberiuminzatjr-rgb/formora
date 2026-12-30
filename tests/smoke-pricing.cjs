@@ -10,7 +10,7 @@ const checks = [];
 const normalize = (s) => s.replace(/\s+/gu, " ");
 (async () => {
   const bundled = process.env.FORMORA_BUNDLED_CHROMIUM === "1" ? require("@sparticuz/chromium").default : null;
-  const browser = await chromium.launch(bundled ? { executablePath: await bundled.executablePath(), args: bundled.args, headless: true } : {headless:true});
+  const browser = await chromium.launch(bundled ? { executablePath: await bundled.executablePath(), args: bundled.args, headless: true } : {headless:true,...(process.env.FORMORA_CHROMIUM_PATH ? {executablePath:process.env.FORMORA_CHROMIUM_PATH,args:["--no-sandbox"]} : {})});
   try {
     for (const width of [1440,390,320]) {
       const context = await browser.newContext({viewport:{width,height:844}});

@@ -1,5 +1,6 @@
 "use client";
 import { useLanguage } from "./LanguageProvider";
+import { localizedPath } from "@/lib/localized-routing";
 import type { Language } from "@/lib/translations";
 export default function LanguageSwitcher({
   legacy = false,
@@ -32,7 +33,7 @@ export default function LanguageSwitcher({
               setLanguage(value);
               return;
             }
-            const destination = "/?lang=" + value;
+            const destination = localizedPath("/", value);
             window.scrollTo({ top: 0, behavior: "instant" });
             if (
               window.location.pathname +

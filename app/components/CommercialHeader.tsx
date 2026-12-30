@@ -1,4 +1,5 @@
 "use client";
+import { localizedHref } from "@/lib/localized-routing";
 import Link from "next/link";
 import { useState } from "react";
 import LanguageSwitcher from "./LanguageSwitcher";
@@ -25,14 +26,14 @@ export default function CommercialHeader({
     <header className="sticky top-0 z-50 border-b border-white/10 bg-[#0b0b0d]/95 backdrop-blur-xl">
       <div className="mx-auto flex min-h-[76px] max-w-7xl items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6">
         <Link
-          href="/"
+          href={localizedHref("/", language)}
           className="shrink-0 text-[16px] font-semibold tracking-[.15em] sm:text-[19px] sm:tracking-[.19em] text-white"
         >
           FORMORA<span className="text-blue-400">.</span>
         </Link>
         <nav className="hidden items-center gap-6 text-sm text-white/65 xl:flex">
           {c.nav.map((label, i) => (
-            <Link key={label} href={links[i]} className="hover:text-white">
+            <Link key={label} href={localizedHref(links[i], language)} className="hover:text-white">
               {label}
             </Link>
           ))}
@@ -40,13 +41,13 @@ export default function CommercialHeader({
         <div className="flex items-center gap-2 sm:gap-3">
           <LanguageSwitcher />
           <Link
-            href="/client/login"
+            href={localizedHref("/client/login", language)}
             className="hidden rounded-full border border-white/15 px-4 py-2.5 text-sm text-white/80 lg:block"
           >
             {c.portal}
           </Link>
           <Link
-            href={agency ? "#contact" : "/#contact"}
+            href={localizedHref(agency ? "#contact" : "/#contact", language)}
             className="hidden rounded-full bg-blue-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-400 lg:block"
           >
             {c.cta}
@@ -79,7 +80,7 @@ export default function CommercialHeader({
           {c.nav.map((label, i) => (
             <Link
               key={label}
-              href={links[i]}
+              href={localizedHref(links[i], language)}
               onClick={() => setOpen(false)}
               className="block border-b border-white/10 py-3.5 text-white/85"
             >
@@ -87,7 +88,7 @@ export default function CommercialHeader({
             </Link>
           ))}
           <Link
-            href="/client/login"
+            href={localizedHref("/client/login", language)}
             onClick={() => setOpen(false)}
             className="mt-4 block rounded-full border border-white/20 py-3 text-center"
           >

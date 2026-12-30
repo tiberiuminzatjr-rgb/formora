@@ -6,6 +6,8 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
+import { parsePublicPath } from "@/lib/localized-routing";
 import { translations, type Language } from "../../lib/translations";
 type LanguageContextType = {
   language: Language;
@@ -17,6 +19,8 @@ const KEY = "formora-language",
   EVENT = "formora:language";
 let fallback: Language = "ro";
 function getLanguage(): Language {
+  const route = parsePublicPath(location.pathname);
+  if (route) return route.language;
   try {
     const requested = new URLSearchParams(location.search).get("lang");
     if (requested === "ro" || requested === "en" || requested === "nb")
@@ -36,9 +40,6 @@ function subscribe(callback: () => void) {
     window.removeEventListener("popstate", callback);
   };
 }
-function serverLanguage(): Language {
-  return "ro";
-}
 function setLanguage(language: Language) {
   fallback = language;
   try {
@@ -51,15 +52,21 @@ function setLanguage(language: Language) {
   } catch {}
   window.dispatchEvent(new Event(EVENT));
 }
-export function LanguageProvider({ children }: { children: ReactNode }) {
-  const language = useSyncExternalStore(subscribe, getLanguage, serverLanguage);
+export function LanguageProvider({ children, initialLanguage }: { children: ReactNode; initialLanguage: Language }) {
+  const pathname = usePathname();
+  const publicRoute = parsePublicPath(pathname || "/");
+  const savedLanguage = useSyncExternalStore(subscribe, getLanguage, () => initialLanguage);
+  const isPublic = publicRoute !== null;
+  const isShowcase = pathname?.startsWith("/showcase/");
+  const language = publicRoute?.language ?? (isShowcase ? "en" : savedLanguage);
   useEffect(() => {
     document.documentElement.lang = language;
     try {
-      const requested = new URLSearchParams(location.search).get("lang");
-      if (requested === language) localStorage.setItem(KEY, language);
+      if (isPublic || new URLSearchParams(location.search).get("lang") === language) {
+        localStorage.setItem(KEY, language);
+      }
     } catch {}
-  }, [language]);
+  }, [language, pathname, isPublic]);
   return (
     <LanguageContext.Provider
       value={{

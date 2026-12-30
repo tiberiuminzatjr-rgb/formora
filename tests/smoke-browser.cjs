@@ -26,7 +26,7 @@ const check = (name, ok, details) => {
           args: bundled.args,
           headless: true,
         }
-      : { headless: true },
+      : { headless: true, ...(process.env.FORMORA_CHROMIUM_PATH ? {executablePath:process.env.FORMORA_CHROMIUM_PATH,args:["--no-sandbox"]} : {}) },
   );
   for (const [kind, w, h] of [
     ["desktop", 1440, 1000],
@@ -81,7 +81,7 @@ const check = (name, ok, details) => {
         .click();
       await page.waitForURL(
         (u) =>
-          u.pathname === "/" && u.searchParams.get("lang") === code && !u.hash,
+          u.pathname === (code === "nb" ? "/no" : code === "en" ? "/en" : "/") && !u.search && !u.hash,
       );
       await page.waitForFunction(
         (t) => document.querySelector("h1")?.textContent?.includes(t),
@@ -188,11 +188,11 @@ const check = (name, ok, details) => {
     await page.screenshot({ path: previews + kind + "-home-no.png" });
     check(
       kind + " NO returns to home",
-      new URL(page.url()).pathname === "/" &&
+      new URL(page.url()).pathname === "/no" &&
         (await page.evaluate(() => scrollY < 10)),
     );
     check(kind + " Norwegian no overflow", await fit());
-    const agencyStatus = await go("/subcontracting");
+    const agencyStatus = await go("/no/subcontracting");
     await page.waitForFunction(
       () =>
         document
@@ -269,7 +269,7 @@ const check = (name, ok, details) => {
       await switchHome("NO", "nb", "Programvare");
       check(
         "3D language switch returns home",
-        new URL(page.url()).pathname === "/",
+        new URL(page.url()).pathname === "/no",
       );
       await go("/3d?lang=nb");
       await page.waitForFunction(() =>
@@ -306,6 +306,19 @@ const check = (name, ok, details) => {
         "direct Norwegian outreach link works",
         (await page.locator("html").getAttribute("lang")) === "nb",
       );
+      await go("/no");
+      await page.locator('a[href="/no/subcontracting"]:visible').first().click();
+      await page.waitForURL(u=>u.pathname==="/no/subcontracting");
+      check("Localized commercial link retains Norwegian",
+        (await page.locator("h1").innerText()).includes("Utviklingspartner"));
+      await go("/showcase/novadent");
+      const returnLink=page.getByRole("link",{name:/Back to FORMORA/i});
+      await returnLink.waitFor();
+      await page.waitForFunction(()=>document.querySelector('a[href="/no#projects"]')!==null);
+      await returnLink.click();
+      await page.waitForURL(u=>u.pathname==="/no"&&u.hash==="#projects");
+      check("Showcase returns to Norwegian portfolio",
+        (await page.locator("h1").innerText()).includes("Programvare"));
       await go("/client");
       check(
         "unauthenticated client redirect",
@@ -333,7 +346,7 @@ const check = (name, ok, details) => {
       () => document.documentElement.scrollWidth <= innerWidth + 1,
     ),
   );
-  await np.goto(base + "/", { waitUntil: "domcontentloaded" });
+  await np.goto(base + "/no", { waitUntil: "domcontentloaded" });
   await np.waitForFunction(() =>
     document.querySelector("h1")?.textContent?.includes("Programvare"),
   );
