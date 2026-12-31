@@ -1,3 +1,4 @@
+import { validateUpload } from "@/lib/validate-upload";
 import { NextResponse } from "next/server";
 import { createClient as createServerClient } from "@/lib/supabase/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
@@ -148,6 +149,39 @@ export async function POST(
             );
         }
 
+        const validatedTypes = new Map<File, string>();
+
+        for (const item of files) {
+            if (!(item instanceof File)) {
+                return NextResponse.json(
+                    { error: "Invalid attachment." },
+                    { status: 400 }
+                );
+            }
+
+            const extension =
+                item.name.split(".").pop()?.toLowerCase() ?? "";
+
+            if (!allowedExtensions.includes(extension)) {
+                return NextResponse.json(
+                    { error: "Unsupported file type." },
+                    { status: 400 }
+                );
+            }
+
+            const verifiedType =
+                await validateUpload(item, MAX_FILE_SIZE);
+
+            if (!verifiedType) {
+                return NextResponse.json(
+                    { error: "Invalid file content or size." },
+                    { status: 400 }
+                );
+            }
+
+            validatedTypes.set(item, verifiedType);
+        }
+
         const uploadedFiles = [];
 
         for (const item of files) {
@@ -215,8 +249,8 @@ export async function POST(
                         item,
                         {
                             contentType:
-                                item.type ||
-                                undefined,
+                                validatedTypes.get(item) ??
+                                "application/octet-stream",
                             upsert: false,
                         }
                     );
@@ -248,8 +282,8 @@ export async function POST(
                         storage_path:
                         storagePath,
                         file_type:
-                            item.type ||
-                            null,
+                            validatedTypes.get(item) ??
+                            "application/octet-stream",
                         file_size:
                         item.size,
                     })

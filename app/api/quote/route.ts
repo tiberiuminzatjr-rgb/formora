@@ -1,3 +1,5 @@
+import { validateUpload } from "@/lib/validate-upload";
+import { createHmac } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { sendQuoteEmails } from "@/lib/quote-emails";
@@ -54,6 +56,59 @@ export async function POST(request: Request) {
             return jsonError("Expected form data.", 415);
         }
 
+        // Persistent rate limiting
+        const rateSecret = process.env.RATE_LIMIT_SECRET;
+        const rateUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+        const rateKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+        if (!rateSecret || rateSecret.length < 32 || !rateUrl || !rateKey) {
+            return jsonError("Security service unavailable.", 503);
+        }
+
+        const ip = process.env.VERCEL === "1"
+            ? request.headers.get("x-vercel-forwarded-for")?.trim()
+            : process.env.NODE_ENV === "development"
+                ? "local-development"
+                : null;
+
+        if (!ip) {
+            return jsonError("Security service unavailable.", 503);
+        }
+
+        const ipHash = createHmac("sha256", rateSecret)
+            .update(ip)
+            .digest("hex");
+
+        const rateClient = createClient(rateUrl, rateKey, {
+            auth: {
+                persistSession: false,
+                autoRefreshToken: false,
+            },
+        });
+
+        const { data: allowed, error: rateError } =
+            await rateClient.rpc("check_quote_rate_limit", {
+                p_ip_hash: ipHash,
+            });
+
+        if (rateError || typeof allowed !== "boolean") {
+            console.error("Rate limit verification failed.");
+            return jsonError("Security service unavailable.", 503);
+        }
+
+        if (!allowed) {
+            return NextResponse.json(
+                {
+                    success: false,
+                    error: "Too many requests. Please try again later.",
+                },
+                {
+                    status: 429,
+                    headers: { "Retry-After": "600" },
+                }
+            );
+        }
+
         const form = await request.formData();
 
         const token = form.get("turnstileToken");
@@ -92,7 +147,14 @@ export async function POST(request: Request) {
 
         if (
             result.success !== true ||
-            result.action !== "quote" ||
+            (
+                result.action !== "quote" &&
+                !(
+                    process.env.NODE_ENV === "development" &&
+                    !process.env.VERCEL_ENV &&
+                    secret === "1x0000000000000000000000000000000AA"
+                )
+            ) ||
             (
                 process.env.VERCEL_ENV === "production" &&
                 !["formora.ro", "www.formora.ro"].includes(result.hostname)
@@ -129,11 +191,21 @@ export async function POST(request: Request) {
         if (files.length > MAX_FILES || files.reduce((sum, f) => sum + f.size, 0) > MAX_TOTAL_FILES) {
             return jsonError("Maximum 5 files and 3 MB combined.", 413);
         }
+        const validatedTypes = new Map<File, string>();
+
         for (const file of files) {
             const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
             if (!allowedExtensions.has(extension)) {
                 return jsonError(`Unsupported file type: ${file.name}`, 400);
             }
+
+            const verifiedType = await validateUpload(file);
+
+            if (!verifiedType) {
+                return jsonError("Invalid file content.", 400);
+            }
+
+            validatedTypes.set(file, verifiedType);
         }
 
         // Preserve the existing schema, and expose optional fields in admin and email.
@@ -184,7 +256,7 @@ export async function POST(request: Request) {
             const { error: uploadError } = await supabase.storage
                 .from("project-files")
                 .upload(storagePath, file, {
-                    contentType: file.type || "application/octet-stream",
+                    contentType: validatedTypes.get(file) ?? "application/octet-stream",
                     upsert: false,
                 });
             if (uploadError) {
@@ -197,7 +269,7 @@ export async function POST(request: Request) {
                     request_id: project.id,
                     file_name: file.name,
                     storage_path: storagePath,
-                    file_type: file.type || null,
+                    file_type: validatedTypes.get(file) ?? "application/octet-stream",
                     file_size: file.size,
                 });
             if (metadataError) {

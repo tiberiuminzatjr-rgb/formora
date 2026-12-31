@@ -1,6 +1,7 @@
 "use client";
 
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
+import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
 import { useLanguage } from "./LanguageProvider";
 import { formTranslations, type QuoteService } from "../../lib/form-translations";
 import { currencyFor, formatPrice, packages, pricingCopy, redesignCopy, redesignPackages } from "../../lib/pricing";
@@ -119,6 +120,14 @@ export default function QuoteForm({ variant = "all", initialService = "" }: Quot
   }, []);
   const [files, setFiles] = useState<File[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const turnstileRef = useRef<TurnstileInstance>(null);
+  const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+  const securityMessage = {
+    ro: "Te rugăm să finalizezi verificarea de securitate.",
+    en: "Please complete the security verification.",
+    nb: "Vennligst fullfør sikkerhetskontrollen.",
+  }[language];
   const [successMessage, setSuccessMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -146,9 +155,17 @@ export default function QuoteForm({ variant = "all", initialService = "" }: Quot
     }
 
     if (files.length > 5 || files.reduce((total,file)=>total+file.size,0)>3*1024*1024) { setErrorMessage(extra.maxFiles); return; }
+    if (isSubmitting) return;
+
+    if (!turnstileToken) {
+      setErrorMessage(securityMessage);
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const payload = new FormData();
+      payload.append("turnstileToken", turnstileToken);
       payload.append("service", selectedService);
       payload.append("name", formData.name);
       payload.append("company", formData.company);
@@ -184,6 +201,8 @@ export default function QuoteForm({ variant = "all", initialService = "" }: Quot
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : tr.error);
     } finally {
+      setTurnstileToken("");
+      turnstileRef.current?.reset();
       setIsSubmitting(false);
     }
   }
@@ -362,7 +381,29 @@ export default function QuoteForm({ variant = "all", initialService = "" }: Quot
                   </div>
               )}
 
-              <button type="submit" disabled={isSubmitting}
+              <div className="mt-6">
+                {siteKey ? (
+                  <Turnstile
+                    ref={turnstileRef}
+                    siteKey={siteKey}
+                    onSuccess={setTurnstileToken}
+                    onExpire={() => setTurnstileToken("")}
+                    onError={() => setTurnstileToken("")}
+                    options={{
+                      theme: "dark",
+                      size: "flexible",
+                      action: "quote",
+                      language: language === "nb" ? "nb" : language,
+                    }}
+                  />
+                ) : (
+                  <p role="alert" className="text-sm text-red-300">
+                    {securityMessage}
+                  </p>
+                )}
+              </div>
+
+              <button type="submit" disabled={isSubmitting || !turnstileToken}
                       className="mt-6 w-full rounded-2xl bg-blue-500 px-6 py-4 text-sm font-semibold text-white transition hover:bg-blue-400 disabled:cursor-not-allowed disabled:opacity-50">
                 {isSubmitting ? tr.sending : tr.send}
               </button>
