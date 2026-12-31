@@ -71,7 +71,7 @@ type QuoteFormProps = {
   initialService?: QuoteService | "";
 };
 
-export default function QuoteForm({ variant = "all", initialService = "" }: QuoteFormProps) {
+export default function QuoteForm({ variant = "web", initialService = "" }: QuoteFormProps) {
   const { language } = useLanguage();
   const tr = formTranslations[language];
   const extra = {
@@ -84,7 +84,28 @@ export default function QuoteForm({ variant = "all", initialService = "" }: Quot
   const [selectedService, setSelectedService] = useState<QuoteService | "">(initialService);
   const [formData, setFormData] = useState<FormState>({ ...emptyForm });
   const [selectedPackage, setSelectedPackage] = useState<PackageChoice | "">("");
-  const showPackages = selectedService === "New Website" || selectedService === "Website Redesign";
+  const showPackages =
+      selectedService === "New Website" ||
+      selectedService === "Website Redesign" ||
+      selectedService === "E-commerce";
+
+  const showWebsite = selectedService === "Website Redesign";
+  const showMarket =
+      selectedService === "New Website" ||
+      selectedService === "E-commerce" ||
+      selectedService === "IT Subcontracting";
+
+  const showBudget =
+      !!selectedService && !threeDServices.includes(selectedService);
+
+  const showTimeline = !!selectedService;
+  const showFiles = !!selectedService && threeDServices.includes(selectedService);
+
+  const visibleExtraFields = (["market", "budget", "timeline"] as const)
+      .filter(field =>
+          field === "market" ? showMarket :
+          field === "budget" ? showBudget : showTimeline
+      );
   const pricing = pricingCopy[language];
   const currency = currencyFor(language);
   const isRedesign = selectedService === "Website Redesign";
@@ -105,15 +126,81 @@ export default function QuoteForm({ variant = "all", initialService = "" }: Quot
         }))),
     { id: "unsure", label: extra.unsure },
   ];
-  const activeHint = packageOptions.find((option) => option.id === selectedPackage)?.hint;
+  const filteredPackages = packageOptions.filter(option => {
+    if (option.id === "unsure") return true;
+    if (selectedService === "New Website")
+      return option.id === "start" || option.id === "business";
+    if (selectedService === "E-commerce")
+      return option.id === "ecommerce";
+    return true;
+  });
+
+  const activeHint = filteredPackages.find(
+      option => option.id === selectedPackage
+  )?.hint;
+
+  const detailsHints: Record<QuoteService, Record<"ro" | "en" | "nb", string>> = {
+    "New Website": {
+      ro: "Descrie afacerea, paginile dorite si obiectivul site-ului.",
+      en: "Describe your business, desired pages and website goals.",
+      nb: "Beskriv bedriften, ønskede sider og målet med nettsiden."
+    },
+    "Website Redesign": {
+      ro: "Ce doresti sa imbunatatesti la site-ul actual?",
+      en: "What would you like to improve on your existing website?",
+      nb: "Hva ønsker du å forbedre på dagens nettside?"
+    },
+    "Custom Software": {
+      ro: "Descrie aplicatia, utilizatorii si functionalitatile necesare.",
+      en: "Describe the application, users and required features.",
+      nb: "Beskriv applikasjonen, brukerne og ønsket funksjonalitet."
+    },
+    "E-commerce": {
+      ro: "Ce produse vinzi? Ce functionalitati si metode de plata doresti?",
+      en: "What products do you sell? Which features and payment methods do you need?",
+      nb: "Hvilke produkter selger du? Hvilke funksjoner og betalingsmetoder trenger du?"
+    },
+    "Automation & Integrations": {
+      ro: "Ce procese doresti sa automatizezi si ce sisteme folosesti?",
+      en: "Which processes should be automated and which systems do you use?",
+      nb: "Hvilke prosesser skal automatiseres, og hvilke systemer bruker du?"
+    },
+    "IT Subcontracting": {
+      ro: "Descrie proiectul, tehnologiile, durata si disponibilitatea necesara.",
+      en: "Describe the project, technologies, duration and required availability.",
+      nb: "Beskriv prosjektet, teknologiene, varigheten og ønsket tilgjengelighet."
+    },
+    "3D Scanning": {
+      ro: "Descrie obiectul, dimensiunile si scopul scanarii.",
+      en: "Describe the object, dimensions and purpose of the scan.",
+      nb: "Beskriv objektet, dimensjonene og formålet med skanningen."
+    },
+    "3D Printing": {
+      ro: "Descrie piesa, dimensiunile, materialul si cantitatea.",
+      en: "Describe the part, dimensions, material and quantity.",
+      nb: "Beskriv delen, dimensjonene, materialet og antallet."
+    },
+    "Scan & Reproduce": {
+      ro: "Descrie piesa originala, dimensiunile si utilizarea acesteia.",
+      en: "Describe the original part, dimensions and intended use.",
+      nb: "Beskriv originaldelen, dimensjonene og bruksområdet."
+    }
+  };
 
   // "Choose package" buttons in the pricing section preselect service + package.
   useEffect(() => {
     function onPackage(event: Event) {
       const detail = (event as CustomEvent<PackageEventDetail>).detail;
       if (!detail) return;
-      setSelectedService(detail.service);
+      setSelectedService(
+          detail.packageId === "ecommerce" && detail.service === "New Website"
+              ? "E-commerce"
+              : detail.service
+      );
       setSelectedPackage(detail.packageId);
+      setFiles([]);
+      setSuccessMessage("");
+      setErrorMessage("");
     }
     window.addEventListener(PACKAGE_EVENT, onPackage);
     return () => window.removeEventListener(PACKAGE_EVENT, onPackage);
@@ -173,15 +260,15 @@ export default function QuoteForm({ variant = "all", initialService = "" }: Quot
       payload.append("phone", formData.phone);
       payload.append(
           "website_url",
-          !threeDServices.includes(selectedService) ? formData.websiteUrl : ""
+          showWebsite ? formData.websiteUrl : ""
       );
       payload.append("project_details", formData.projectDetails);
-      payload.append("market", formData.market);
-      payload.append("budget", formData.budget);
-      payload.append("timeline", formData.timeline);
+      payload.append("market", showMarket ? formData.market : "");
+      payload.append("budget", showBudget ? formData.budget : "");
+      payload.append("timeline", showTimeline ? formData.timeline : "");
       payload.append("language", language);
-      payload.append("package", showPackages && selectedPackage ? packageApiValues[selectedPackage] : "");
-      files.forEach((file) => payload.append("files", file));
+      payload.append("package", showPackages && selectedPackage && filteredPackages.some(option => option.id === selectedPackage) ? packageApiValues[selectedPackage] : "");
+      if (showFiles) files.forEach((file) => payload.append("files", file));
 
       const response = await fetch("/api/quote", {
         method: "POST",
@@ -208,7 +295,7 @@ export default function QuoteForm({ variant = "all", initialService = "" }: Quot
   }
 
   const inputClass =
-      "w-full rounded-2xl border border-white/10 bg-white/[0.045] px-5 py-4 text-sm text-white outline-none transition placeholder:text-white/40 focus:border-blue-500/60";
+      "w-full rounded-2xl border border-white/10 bg-white/[0.045] px-5 py-4 text-sm text-white outline-none transition placeholder:text-white/60 focus:border-blue-500/60";
   const labelClass = "mb-2 block text-xs uppercase tracking-[0.2em] text-white/60";
 
   return (
@@ -221,12 +308,12 @@ export default function QuoteForm({ variant = "all", initialService = "" }: Quot
               <h2 className="text-4xl font-semibold tracking-[-0.04em] sm:text-5xl md:text-6xl">
                 {tr.title}
                 <br />
-                <span className="text-white/35">{tr.subtitle}</span>
+                <span className="text-white/65">{tr.subtitle}</span>
               </h2>
-              <p className="mt-8 max-w-md text-base leading-7 text-white/45">{tr.intro}</p>
+              <p className="mt-8 max-w-md text-base leading-7 text-white/65">{tr.intro}</p>
               <div className="mt-12 border-t border-white/10 pt-8">
-                <p className="text-xs uppercase tracking-[0.25em] text-white/25">FORMORA</p>
-                <p className="mt-3 text-sm leading-6 text-white/45">
+                <p className="text-xs uppercase tracking-[0.25em] text-white/70">FORMORA</p>
+                <p className="mt-3 text-sm leading-6 text-white/65">
                   {variant !== "3d" && (
                       <>
                         {extra.web}
@@ -246,14 +333,18 @@ export default function QuoteForm({ variant = "all", initialService = "" }: Quot
             </div>
 
             <form onSubmit={handleSubmit} className="rounded-[32px] border border-white/10 bg-white/[0.025] p-6 md:p-10">
-              <p className="mb-5 text-xs uppercase tracking-[0.3em] text-white/30">{tr.question}</p>
+              <p className="mb-5 text-xs uppercase tracking-[0.3em] text-white/60">{tr.question}</p>
               <div className="flex flex-wrap gap-3">
                 {visibleServices.map((service) => (
                     <button
                         key={service}
                         type="button"
                         onClick={() => {
-                          if (service !== selectedService) setSelectedPackage("");
+                          if (service !== selectedService) {
+                            setSelectedPackage("");
+                            setFiles([]);
+                            setSuccessMessage("");
+                          }
                           setSelectedService(service);
                           if (!threeDServices.includes(service)) setFiles([]);
                           setErrorMessage("");
@@ -262,7 +353,7 @@ export default function QuoteForm({ variant = "all", initialService = "" }: Quot
                         className={`rounded-full border px-5 py-3 text-sm transition ${
                             selectedService === service
                                 ? "border-blue-500 bg-blue-500 text-white"
-                                : "border-white/10 bg-white/[0.02] text-white/55 hover:border-white/25 hover:text-white"
+                                : "border-white/10 bg-white/[0.02] text-white/70 hover:border-white/25 hover:text-white"
                         }`}
                     >
                       {tr.services[service]}
@@ -272,11 +363,11 @@ export default function QuoteForm({ variant = "all", initialService = "" }: Quot
 
               {showPackages && (
                   <fieldset className="mt-8">
-                    <legend className="mb-4 text-xs uppercase tracking-[0.3em] text-white/30">
+                    <legend className="mb-4 text-xs uppercase tracking-[0.3em] text-white/60">
                       {extra.package}
                     </legend>
                     <div className="flex flex-wrap gap-3">
-                      {packageOptions.map((option) => {
+                      {filteredPackages.map((option) => {
                         const active = selectedPackage === option.id;
                         return (
                             <label
@@ -284,7 +375,7 @@ export default function QuoteForm({ variant = "all", initialService = "" }: Quot
                                 className={`cursor-pointer rounded-full border px-5 py-3 text-sm transition focus-within:ring-2 focus-within:ring-blue-500/50 ${
                                     active
                                         ? "border-blue-500 bg-blue-500/15 text-white"
-                                        : "border-white/10 bg-white/[0.02] text-white/55 hover:border-white/25 hover:text-white"
+                                        : "border-white/10 bg-white/[0.02] text-white/70 hover:border-white/25 hover:text-white"
                                 }`}
                             >
                               <input
@@ -297,13 +388,13 @@ export default function QuoteForm({ variant = "all", initialService = "" }: Quot
                               />
                               {option.label}
                               {option.price && (
-                                  <span className={active ? "ml-2 text-blue-300" : "ml-2 text-white/30"}>· {option.price}</span>
+                                  <span className={active ? "ml-2 text-blue-300" : "ml-2 text-white/60"}>· {option.price}</span>
                               )}
                             </label>
                         );
                       })}
                     </div>
-                    {activeHint && <p className="mt-3 text-xs text-white/40">{activeHint}</p>}
+                    {activeHint && <p className="mt-3 text-xs text-white/60">{activeHint}</p>}
                   </fieldset>
               )}
 
@@ -330,7 +421,7 @@ export default function QuoteForm({ variant = "all", initialService = "" }: Quot
                 </div>
               </div>
 
-              {selectedService && !threeDServices.includes(selectedService) && (
+              {showWebsite && (
                   <div className="mt-5">
                     <label htmlFor="quote-website" className={labelClass}>{tr.website}</label>
                     <input id="quote-website" type="text" name="websiteUrl" maxLength={500} value={formData.websiteUrl}
@@ -338,22 +429,20 @@ export default function QuoteForm({ variant = "all", initialService = "" }: Quot
                   </div>
               )}
 
-              {(selectedService === "3D Scanning" ||
-                  selectedService === "3D Printing" ||
-                  selectedService === "Scan & Reproduce") && (
+              {showFiles && (
                   <div className="mt-5">
                     <p className={labelClass}>{tr.files}</p>
                     <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 bg-white/[0.02] px-6 py-10 text-center transition hover:border-blue-500/50 hover:bg-blue-500/[0.04]">
                       <span className="text-2xl text-blue-400">+</span>
-                      <span className="mt-3 text-sm text-white/55">{tr.upload}</span>
-                      <span className="mt-2 text-xs text-white/25">{tr.formats} · {extra.maxFiles}</span>
+                      <span className="mt-3 text-sm text-white/70">{tr.upload}</span>
+                      <span className="mt-2 text-xs text-white/70">{tr.formats} · {extra.maxFiles}</span>
                       <input type="file" multiple className="hidden" accept=".stl,.step,.stp,.obj,.jpg,.jpeg,.png,.webp,.heic"
                              onChange={(event) => setFiles(Array.from(event.target.files || []))} />
                     </label>
                     {files.length > 0 && (
                         <div className="mt-3 space-y-1">
                           {files.map((file, index) => (
-                              <p key={`${file.name}-${index}`} className="text-xs text-white/40">{file.name}</p>
+                              <p key={`${file.name}-${index}`} className="text-xs text-white/60">{file.name}</p>
                           ))}
                         </div>
                     )}
@@ -361,13 +450,13 @@ export default function QuoteForm({ variant = "all", initialService = "" }: Quot
               )}
 
               <div className="mt-5 grid gap-5 md:grid-cols-2">
-                {(["market","budget","timeline"] as const).map((field)=><div key={field}><label htmlFor={`quote-${field}`} className={labelClass}>{extra[field]}</label><input id={`quote-${field}`} type="text" name={field} maxLength={160} value={formData[field]} onChange={handleChange} placeholder={field==="market"?extra.marketHint:field==="budget"?extra.budgetHint:extra.timeHint} className={inputClass}/></div>)}
+                {visibleExtraFields.map((field)=><div key={field}><label htmlFor={`quote-${field}`} className={labelClass}>{extra[field]}</label><input id={`quote-${field}`} type="text" name={field} maxLength={160} value={formData[field]} onChange={handleChange} placeholder={field==="market"?extra.marketHint:field==="budget"?extra.budgetHint:extra.timeHint} className={inputClass}/></div>)}
               </div>
               <div className="mt-5">
                 <label htmlFor="quote-details" className={labelClass}>{tr.details}</label>
                 <textarea id="quote-details" rows={6} maxLength={9000} name="projectDetails" value={formData.projectDetails}
-                          onChange={handleChange} placeholder={tr.detailsPlaceholder}
-                          className="w-full resize-none rounded-2xl border border-white/10 bg-white/[0.045] px-5 py-4 text-sm text-white outline-none transition placeholder:text-white/40 focus:border-blue-500/60" />
+                          onChange={handleChange} placeholder={selectedService ? detailsHints[selectedService][language] : tr.detailsPlaceholder}
+                          className="w-full resize-none rounded-2xl border border-white/10 bg-white/[0.045] px-5 py-4 text-sm text-white outline-none transition placeholder:text-white/60 focus:border-blue-500/60" />
               </div>
 
               {errorMessage && (
@@ -407,7 +496,7 @@ export default function QuoteForm({ variant = "all", initialService = "" }: Quot
                       className="mt-6 w-full rounded-2xl bg-blue-500 px-6 py-4 text-sm font-semibold text-white transition hover:bg-blue-400 disabled:cursor-not-allowed disabled:opacity-50">
                 {isSubmitting ? tr.sending : tr.send}
               </button>
-              <p className="mt-4 text-center text-xs text-white/55">{tr.note}</p><p className="mt-2 text-center text-xs leading-5 text-white/50">{extra.privacy}</p>
+              <p className="mt-4 text-center text-xs text-white/70">{tr.note}</p><p className="mt-2 text-center text-xs leading-5 text-white/50">{extra.privacy}</p>
             </form>
           </div>
         </div>

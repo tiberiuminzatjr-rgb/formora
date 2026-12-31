@@ -103,7 +103,7 @@ export default function Home() {
       </section>
       <Pricing />
       <AboutMe />
-      <QuoteForm variant="all" />
+      <QuoteForm variant="web" />
       <CommercialFooter />
     </main>
   );

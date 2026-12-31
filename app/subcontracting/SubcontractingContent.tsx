@@ -66,7 +66,7 @@ export default function Subcontracting() {
           <p className="mt-8 max-w-3xl text-white/60">{c.agencyNote}</p>
         </div>
       </section>
-      <QuoteForm variant="all" initialService="IT Subcontracting" />
+      <QuoteForm variant="web" initialService="IT Subcontracting" />
       <CommercialFooter />
     </main>
   );
