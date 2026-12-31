@@ -55,6 +55,52 @@ export async function POST(request: Request) {
         }
 
         const form = await request.formData();
+
+        const token = form.get("turnstileToken");
+        const secret = process.env.TURNSTILE_SECRET_KEY;
+
+        if (!secret) {
+            console.error("Missing Turnstile configuration.");
+            return jsonError("Security service unavailable.", 503);
+        }
+
+        if (typeof token !== "string" || !token || token.length > 2048) {
+            return jsonError("Security verification required.", 400);
+        }
+
+        const verification = await fetch(
+            "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    secret,
+                    response: token,
+                }),
+                cache: "no-store",
+                signal: AbortSignal.timeout(8000),
+            }
+        );
+
+        if (!verification.ok) {
+            return jsonError("Security service unavailable.", 503);
+        }
+
+        const result = await verification.json();
+
+        if (
+            result.success !== true ||
+            result.action !== "quote" ||
+            (
+                process.env.VERCEL_ENV === "production" &&
+                !["formora.ro", "www.formora.ro"].includes(result.hostname)
+            )
+        ) {
+            return jsonError("Security verification failed.", 403);
+        }
+
         const service = textField(form, "service", 100);
         const name = textField(form, "name", 160);
         const company = textField(form, "company", 160);

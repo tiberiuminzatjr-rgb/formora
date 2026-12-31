@@ -1,5 +1,7 @@
 import { demoMetadata } from "@/lib/seo";
-export const metadata = demoMetadata("/showcase/norva", "NORVA e-commerce demo");
+import type { Metadata } from "next";
+
+export const metadata: Metadata = demoMetadata("/showcase/norva", "NORVA e-commerce demo");
 import type { ReactNode } from "react";
 import CartProvider from "./components/CartProvider";
 
